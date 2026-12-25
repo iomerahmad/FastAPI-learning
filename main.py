@@ -1,5 +1,12 @@
 from fastapi import FastAPI
 from enum import StrEnum
+from pydantic import BaseModel
+
+class Item(BaseModel):
+    name: str
+    description: str | None = None
+    price: float
+    tax: float | None = None
 
 class ModelName(StrEnum):
     alexnet = "alexnet"
@@ -7,6 +14,14 @@ class ModelName(StrEnum):
     lenet = "lenet"
 
 app = FastAPI()
+
+@app.post("/items/")
+async def get_item(item: Item):
+    net = item.price + (item.tax or 0)
+    item_dict = item.model_dump()
+    item_dict["total_price"] = net
+    
+    return item_dict
 
 fake_items_db = [{"item_name": "foo"}, {"item_name": "bazz"}, {"item_name": "bar"}]
 
