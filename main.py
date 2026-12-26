@@ -1,6 +1,8 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,Query
 from enum import StrEnum
 from pydantic import BaseModel
+from typing import Annotated
+from pydantic import AfterValidator
 
 class Item(BaseModel):
     name: str
@@ -15,13 +17,19 @@ class ModelName(StrEnum):
 
 app = FastAPI()
 
-@app.post("/items/")
-async def get_item(item: Item):
-    net = item.price + (item.tax or 0)
-    item_dict = item.model_dump()
-    item_dict["total_price"] = net
-    
-    return item_dict
+def id_check(id: str):
+    if not id.startswith(("imdb-", "isbn-")):
+        raise ValueError("Invalid ID!")
+    return id
+
+@app.get("/id/")
+async def read_id(id: Annotated[str | None, AfterValidator(id_check)] = None):
+    return {"id": id}
+
+@app.post("/item/")
+async def read_items(q: Annotated[str | None, Query(title="search query", description="search for query by names", min_length=3, max_length=50, deprecated=False)] = None):
+    return {"q": q}
+
 
 fake_items_db = [{"item_name": "foo"}, {"item_name": "bazz"}, {"item_name": "bar"}]
 
@@ -49,5 +57,14 @@ async def get_model(model_name: ModelName):
 @app.get("/file/{file_path:path}")
 async def read_path(file_path: str):
     return {"file_path": file_path}
+
+
+@app.get("/items/")
+async def get_item(q: Annotated[str | None, Query(min_length=3, max_length=30)] = None, lim: Annotated[int | None, Query(ge=1, le=100)] = 10):
+    if not q:
+        return {"message": "No query was provided"}
+
+    return {"q": q, "limit": lim}
+
 
 
