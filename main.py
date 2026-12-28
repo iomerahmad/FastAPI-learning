@@ -1,8 +1,14 @@
-from fastapi import FastAPI,Query
+from fastapi import FastAPI,Query,Path
 from enum import StrEnum
 from pydantic import BaseModel
 from typing import Annotated
 from pydantic import AfterValidator
+
+class ItemResponse(BaseModel):
+    item_id: int
+    query: str
+    size: float
+
 
 class Item(BaseModel):
     name: str
@@ -16,6 +22,13 @@ class ModelName(StrEnum):
     lenet = "lenet"
 
 app = FastAPI()
+
+@app.get("/item/{item_id}")
+def read_item(item_id: Annotated[int, Path(title="Item_id", ge=1, le=1000)], 
+            query: Annotated[str, Query(alias="q", min_length=1)],
+            size: Annotated[float, Query(gt=0, le=12)]
+            ) -> ItemResponse:
+    return ItemResponse(item_id=item_id, query=query, size=size)
 
 def id_check(id: str):
     if not id.startswith(("imdb-", "isbn-")):
